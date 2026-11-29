@@ -16,7 +16,7 @@ export default function SpotlightSection() {
   const past = events.filter((e) => isPast(e))
   if (!past.length) return null
   return (
-    <section id="events" aria-labelledby="quiet-heading" className="px-4 sm:px-8 lg:px-20 pb-32">
+    <section id="events" aria-labelledby="quiet-heading" data-section="between-events" className="px-4 sm:px-8 lg:px-20 pb-32">
       <div className="max-w-7xl mx-auto flex flex-col gap-12">
         <div className="reveal flex flex-col sm:flex-row sm:items-end justify-between gap-6">
           <div className="flex flex-col gap-4 max-w-[680px]">
@@ -56,19 +56,23 @@ function Spotlight({ event }) {
               <h3 className="heading-3">{event.title}</h3>
               <p className="body-3 text-soft max-w-sm line-clamp-3">{event.summary}</p>
             </div>
-            <div className="relative flex items-end gap-3 sm:gap-6" role="timer" aria-label={`Starts ${day}`}>
-              {parts.map(([label, v], i) => (
-                <div key={label} className="flex items-end gap-3 sm:gap-6">
-                  {i > 0 && <span aria-hidden="true" className="heading-2 text-graphite tick pb-6">:</span>}
-                  <div className="flex flex-col gap-1">
-                    <span className={`heading-2 tabular-nums overflow-hidden ${i === 3 ? 'text-lime' : ''}`}>
-                      <span key={v} className="roll">{String(v).padStart(2, '0')}</span>
-                    </span>
-                    <span className="caption-3 text-mute">{label}</span>
+            {start <= Date.now() ? (
+              <p className="relative heading-2 text-lime flex items-center gap-4"><span aria-hidden="true" className="w-4 h-4 rounded-full bg-lime animate-pulse" />Happening now</p>
+            ) : (
+              <div className="relative flex items-end gap-3 sm:gap-6" role="timer" aria-label={`Starts ${day}`}>
+                {parts.map(([label, v], i) => (
+                  <div key={label} className="flex items-end gap-3 sm:gap-6">
+                    {i > 0 && <span aria-hidden="true" className="heading-2 text-graphite tick pb-6">:</span>}
+                    <div className="flex flex-col gap-1">
+                      <span className={`heading-2 tabular-nums overflow-hidden ${i === 3 ? 'text-lime' : ''}`}>
+                        <span key={v} className="roll">{String(v).padStart(2, '0')}</span>
+                      </span>
+                      <span className="caption-3 text-mute">{label}</span>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="p-8 sm:p-12 flex flex-col justify-between gap-12">

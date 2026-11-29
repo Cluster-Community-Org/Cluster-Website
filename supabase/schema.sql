@@ -347,13 +347,12 @@ CREATE POLICY "Admin write qr config" ON public.qr_studio_config FOR ALL TO auth
 ALTER PUBLICATION supabase_realtime ADD TABLE public.qr_codes;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.qr_studio_config;
 
--- Event photos: public bucket, only admins can upload or delete.
+-- Event photos: public bucket (URLs work without a read policy, and none means the file list stays private).
+-- Only admins can upload or delete.
 INSERT INTO storage.buckets (id, name, public) VALUES ('event-photos', 'event-photos', true)
 ON CONFLICT (id) DO NOTHING;
 
 DROP POLICY IF EXISTS "Public event photos read" ON storage.objects;
-CREATE POLICY "Public event photos read" ON storage.objects
-  FOR SELECT USING (bucket_id = 'event-photos');
 
 DROP POLICY IF EXISTS "Admin event photos write" ON storage.objects;
 CREATE POLICY "Admin event photos write" ON storage.objects

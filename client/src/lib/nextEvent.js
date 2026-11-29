@@ -2,8 +2,12 @@ import { eventStart } from './eventStart.js'
 
 const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
 
-// ponytail: events have no end time, so one counts as past once it has started. Add an end_time column if multi-day events need to stay "upcoming" while running.
-export const isPast = (e, now = new Date()) => !e?.date || eventStart(e) <= now
+// ponytail: events have no end time, so each is assumed to run 4 hours. Add an end_time column for longer ones.
+const RUNS_MS = 4 * 3600000
+
+// Past once it has finished. Missing or unparseable dates (NaN) count as past, so they never get announced.
+export const isPast = (e, now = new Date()) => !(e?.date && eventStart(e).getTime() + RUNS_MS > now)
+export const isLive = (e, now = new Date()) => !isPast(e, now) && eventStart(e) <= now
 
 // Event to announce: the spotlight if it's still ahead, else the soonest one that hasn't started.
 export function nextEvent(events, now = new Date()) {
@@ -14,6 +18,7 @@ export function nextEvent(events, now = new Date()) {
 }
 
 export function untilLabel(start, now = new Date()) {
+  if (start <= now) return 'happening now'
   const days = Math.round((day(start) - day(now)) / 86400000)
   return days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`
 }

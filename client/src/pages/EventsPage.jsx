@@ -48,13 +48,13 @@ export default function EventsPage() {
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap gap-2" aria-label="Filter by type">
+          {!quiet && <div className="flex flex-wrap gap-2" aria-label="Filter by type">
             {types.map((t) => (
               <button key={t} type="button" aria-pressed={type === t} onClick={() => swap(() => setType(t))} className={`${pill(type === t)} border ${type === t ? 'border-black' : 'border-line bg-cream'}`}>
                 {t}
               </button>
             ))}
-          </div>
+          </div>}
         </div>}
 
         {quiet ? <QuietState past={past} /> : shown.length === 0 ? (
@@ -67,11 +67,11 @@ export default function EventsPage() {
             <Link to="/join" className="btn btn-black">Apply to join <ArrowRight className="w-5 h-5" /></Link>
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-2 items-start">
             {shown.map((e, i) => (
               <article key={e.slug || e.id} data-impression={'event:' + (e.slug || e.id)} className={`reveal ${i % 2 ? 'reveal-2' : ''} lift rounded-2xl border border-line hover:border-black bg-cream p-6 sm:p-8 flex flex-col gap-6`}>
                 {tab === 'past' && e.gallery?.length > 0 && (
-                  <button type="button" onClick={() => setGallery(e)} aria-label={`Open photos from ${e.title}`} className="-mx-6 -mt-6 sm:-mx-8 sm:-mt-8 overflow-hidden rounded-t-2xl">
+                  <button type="button" onClick={() => setGallery(e)} aria-label={`Open photos from ${e.title}`} data-track="gallery_open" data-track-slug={e.slug} className="-mx-6 -mt-6 sm:-mx-8 sm:-mt-8 overflow-hidden rounded-t-2xl">
                     <img src={e.gallery[0]} alt="" loading="lazy" className="w-full aspect-[3/2] object-cover transition-transform duration-700 hover:scale-[1.03]" />
                   </button>
                 )}
@@ -108,12 +108,14 @@ export default function EventsPage() {
       </div>
 
       {gallery && (
-        <div role="dialog" aria-modal="true" aria-label={`Photos from ${gallery.title}`} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" onClick={() => setGallery(null)}>
-          <div className="w-full max-w-5xl rounded-3xl bg-paper p-6 flex flex-col gap-4" onClick={(ev) => ev.stopPropagation()}>
-            <div className="flex items-center justify-between">
+        // Native modal dialog: Escape, focus trap and inert background come free. Clicks on the backdrop land on the dialog itself.
+        <dialog ref={(d) => d && !d.open && d.showModal()} onClose={() => setGallery(null)} onClick={(ev) => ev.target === ev.currentTarget && ev.currentTarget.close()}
+          aria-label={`Photos from ${gallery.title}`} className="m-auto w-[calc(100%-2rem)] max-w-5xl rounded-3xl bg-paper p-0 backdrop:bg-black/85 backdrop:backdrop-blur-md">
+          <div className="p-6 flex flex-col gap-4">
+            <form method="dialog" className="flex items-center justify-between">
               <h2 className="heading-6">{gallery.title}</h2>
-              <button type="button" onClick={() => setGallery(null)} aria-label="Close photos" className="p-2 rounded-full hover:bg-black/5"><X className="w-5 h-5" /></button>
-            </div>
+              <button aria-label="Close photos" className="p-2 rounded-full hover:bg-black/5"><X className="w-5 h-5" /></button>
+            </form>
             <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 max-h-[75vh] overflow-y-auto">
               {gallery.gallery.map((src, i) => (
                 <a key={src} href={src} target="_blank" rel="noopener noreferrer">
@@ -122,7 +124,7 @@ export default function EventsPage() {
               ))}
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </div>
   )

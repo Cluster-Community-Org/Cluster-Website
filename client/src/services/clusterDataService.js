@@ -355,8 +355,7 @@ function eventToDB(e) {
     registration_url: e.registrationUrl || 'https://github.com/Cluster-Community-Org',
     is_spotlight: Boolean(e.isSpotlight),
     featured: Boolean(e.featured),
-    // Needs the gallery column from supabase/schema.sql; events loaded without a gallery field skip it.
-    ...(e.gallery && { gallery: e.gallery }),
+    gallery: e.gallery || [],
   }
 }
 
@@ -682,15 +681,19 @@ export const clusterDataService = {
   },
 
   // Shrinks a photo to 1600px WebP in the browser, uploads it to the event-photos bucket, returns its public URL.
+  // Removed or cancelled photos stay in the bucket; clean up by hand in Supabase Storage if it grows.
   async uploadEventPhoto(file, folder) {
     if (!isSupabaseConfigured() || !supabase) throw new Error('Photo uploads need Supabase configured.')
     const img = await createImageBitmap(file) // ponytail: browsers outside Safari can't decode HEIC; export as JPEG first.
     const k = Math.min(1, 1600 / Math.max(img.width, img.height))
     const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) })
     canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
-    const blob = await new Promise((r) => canvas.toBlob(r, 'image/webp', 0.8))
-    const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.webp`
-    const { error } = await supabase.storage.from('event-photos').upload(path, blob, { contentType: 'image/webp' })
+    img.close()
+    // Safari can't encode WebP and quietly returns PNG, so fall back to JPEG there to keep files small.
+    let blob = await new Promise((r) => canvas.toBlob(r, 'image/webp', 0.8))
+    if (blob.type !== 'image/webp') blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.85))
+    const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${blob.type.split('/')[1]}`
+    const { error } = await supabase.storage.from('event-photos').upload(path, blob, { contentType: blob.type })
     if (error) throw error
     return supabase.storage.from('event-photos').getPublicUrl(path).data.publicUrl
   },

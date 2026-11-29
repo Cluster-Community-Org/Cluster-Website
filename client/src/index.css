@@ -8,6 +8,8 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+  /* Freeze the page behind an open modal <dialog>. */
+  html:has(dialog[open]) { overflow: hidden; }
 
   /* Transforms skip plain inline boxes, and links need to press */
   a { display: inline-block; }

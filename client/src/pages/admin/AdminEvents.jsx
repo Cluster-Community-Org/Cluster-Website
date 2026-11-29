@@ -257,6 +257,7 @@ export default function AdminEvents() {
           <option value="hackathon">Hackathons</option>
           <option value="study">Study Circles</option>
           <option value="talk">Tech Talks</option>
+          <option value="meetup">Meetups</option>
         </select>
       </div>
 
@@ -352,6 +353,7 @@ export default function AdminEvents() {
               </h3>
               <button
                 onClick={() => setModalOpen(false)}
+                disabled={uploading > 0}
                 className="text-gray-400 hover:text-white"
               >
                 <X className="w-5 h-5" />
@@ -407,6 +409,7 @@ export default function AdminEvents() {
                     <option value="workshop">Workshop</option>
                     <option value="study">Study Circle</option>
                     <option value="talk">Tech Talk</option>
+                    <option value="meetup">Meetup</option>
                   </select>
                 </div>
                 <div className="space-y-1">
@@ -492,6 +495,7 @@ export default function AdminEvents() {
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
+                  disabled={uploading > 0}
                   className="px-4 py-2 rounded-lg bg-obsidian-950 text-gray-400 hover:text-white"
                 >
                   Cancel

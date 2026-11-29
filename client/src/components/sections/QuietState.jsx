@@ -37,10 +37,10 @@ export default function QuietState({ past }) {
         <div className="pt-6 border-t border-char-2 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-1.5 caption-3 text-mute" aria-label={`Restlessness: ${MOOD[level][1]}`}>
             {MOOD.map((_, i) => <i key={i} className={`block w-7 h-1.5 rounded-full ${i <= level ? 'bg-lime' : 'bg-char-3'}`} />)}
-            <span className="ml-2">{MOOD[level][1]}</span>
+            <span className="ml-2 whitespace-nowrap">{MOOD[level][1]}</span>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link to="/join" className="btn btn-lime">Hear about the next one <ArrowRight className="w-5 h-5" /></Link>
+            <Link to="/join" className="btn btn-lime">Apply to join <ArrowRight className="w-5 h-5" /></Link>
             {photos.length > 0 && <Link to="/events?tab=past" className="btn btn-ghost-dark"><ImageIcon className="w-5 h-5" />All photos</Link>}
           </div>
         </div>
