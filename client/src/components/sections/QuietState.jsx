@@ -18,7 +18,7 @@ export default function QuietState({ past }) {
   const [top, setTop] = useState(0)
 
   return (
-    <article data-build="fade" className={`reveal grid overflow-hidden rounded-3xl bg-black text-white ${photos.length ? 'lg:grid-cols-2' : ''}`}>
+    <article className={`reveal grid overflow-hidden rounded-3xl bg-black text-white ${photos.length ? 'lg:grid-cols-2' : ''}`}>
       <div className="p-8 sm:p-12 flex flex-col justify-between gap-10 min-h-[420px]">
         <div className="flex flex-col gap-4">
           <p className="caption-3 text-lime">Since event #{String(past.length).padStart(3, '0')} · {last.title}</p>
