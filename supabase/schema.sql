@@ -200,28 +200,6 @@ VALUES
     'The flagship 24-hour build sprint. Multidisciplinary student teams tackle high-impact briefs across Web3, AI, and developer tools. ₹2,50,000 prize pool with industry mentorship.',
     false,
     true
-  ),
-  (
-    'full-stack-bootcamp',
-    'Full-Stack Web Dev Bootcamp',
-    '2026-11-20',
-    '10:00 AM IST',
-    'Room 301, CS Building',
-    'workshop',
-    'Hands-on full-stack workshop: React, Tailwind CSS, Node.js, and deploying to production. From zero to a shipped project in two days.',
-    false,
-    true
-  ),
-  (
-    'ai-study-circle',
-    'AI & ML Weekly Study Circle',
-    '2026-11-15',
-    '05:00 PM IST',
-    'Lab Block A, Room 204',
-    'study',
-    'Peer-led weekly sessions exploring ML fundamentals through to fine-tuning LLMs. No prior AI experience needed — just curiosity.',
-    false,
-    false
   )
 ON CONFLICT (slug) DO UPDATE SET
   title = EXCLUDED.title,

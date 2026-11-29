@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Image as ImageIcon } from 'lucide-react'
 import { eventStart } from '../../lib/eventStart.js'
 import { useClock } from '../../hooks/useClock.js'
+import Clock from '../ui/Clock.jsx'
 
 // Restlessness meter: days since the last event -> how loud the bar gets.
 const MOOD = [[7, 'fresh'], [14, 'getting restless'], [30, 'too quiet'], [Infinity, 'someone book a room']]
@@ -23,21 +24,11 @@ export default function QuietState({ past }) {
           <p className="caption-3 text-lime">Since event #{String(past.length).padStart(3, '0')} · {last.title}</p>
           <h3 className="heading-3 max-w-[18ch]">It has been this long since we last built together.</h3>
         </div>
-        <div className="flex items-end gap-3 sm:gap-6" role="timer" aria-label={`Time since ${last.title}`}>
-          {parts.map(([label, v], i) => (
-            <div key={label} className="flex items-end gap-3 sm:gap-6">
-              {i > 0 && <span aria-hidden="true" className="heading-2 text-graphite pb-6">:</span>}
-              <div className="flex flex-col gap-1">
-                <span className={`heading-2 tabular-nums ${i === 3 ? 'text-lime' : ''}`}>{String(v).padStart(2, '0')}</span>
-                <span className="caption-3 text-mute">{label}</span>
-              </div>
-            </div>
-          ))}
-        </div>
+        <Clock parts={parts} label={`Time since ${last.title}`} />
         <div className="pt-6 border-t border-char-2 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-1.5 caption-3 text-mute" aria-label={`Restlessness: ${MOOD[level][1]}`}>
-            {MOOD.map((_, i) => <i key={i} className={`block w-7 h-1.5 rounded-full ${i <= level ? 'bg-lime' : 'bg-char-3'}`} />)}
-            <span className="ml-2 whitespace-nowrap">{MOOD[level][1]}</span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 caption-3 text-mute" aria-label={`Restlessness: ${MOOD[level][1]}`}>
+            <span className="flex gap-1.5">{MOOD.map((_, i) => <i key={i} className={`block w-7 h-1.5 rounded-full ${i <= level ? 'bg-lime' : 'bg-char-3'}`} />)}</span>
+            <span className="whitespace-nowrap">{MOOD[level][1]}</span>
           </div>
           <div className="flex flex-wrap gap-3">
             <Link to="/join" className="btn btn-lime">Apply to join <ArrowRight className="w-5 h-5" /></Link>

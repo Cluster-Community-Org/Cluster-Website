@@ -6,6 +6,7 @@ import { eventStart } from '../../lib/eventStart.js'
 import { isPast, nextEvent } from '../../lib/nextEvent.js'
 import { useClock } from '../../hooks/useClock.js'
 import QuietState from './QuietState.jsx'
+import Ticker from '../ui/Clock.jsx'
 import { Corners, DotWave, Eyebrow } from '../ui/Brand.jsx'
 
 export default function SpotlightSection() {
@@ -59,19 +60,7 @@ function Spotlight({ event }) {
             {start <= Date.now() ? (
               <p className="relative heading-2 text-lime flex items-center gap-4"><span aria-hidden="true" className="w-4 h-4 rounded-full bg-lime animate-pulse" />Happening now</p>
             ) : (
-              <div className="relative flex items-end gap-3 sm:gap-6" role="timer" aria-label={`Starts ${day}`}>
-                {parts.map(([label, v], i) => (
-                  <div key={label} className="flex items-end gap-3 sm:gap-6">
-                    {i > 0 && <span aria-hidden="true" className="heading-2 text-graphite tick pb-6">:</span>}
-                    <div className="flex flex-col gap-1">
-                      <span className={`heading-2 tabular-nums overflow-hidden ${i === 3 ? 'text-lime' : ''}`}>
-                        <span key={v} className="roll">{String(v).padStart(2, '0')}</span>
-                      </span>
-                      <span className="caption-3 text-mute">{label}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <Ticker parts={parts} label={`Starts ${day}`} roll />
             )}
           </div>
 

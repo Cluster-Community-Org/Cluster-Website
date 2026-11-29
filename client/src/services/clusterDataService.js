@@ -59,32 +59,6 @@ const DEFAULT_EVENTS = [
     isSpotlight: false,
     featured: true,
   },
-  {
-    id: 3,
-    slug: 'full-stack-bootcamp',
-    title: 'Full-Stack Web Dev Bootcamp',
-    date: '2026-11-20',
-    time: '10:00 AM IST',
-    location: 'Room 301, CS Building',
-    type: 'workshop',
-    summary: 'Hands-on full-stack workshop: React, Tailwind CSS, Node.js, and deploying to production. From zero to a shipped project in two days.',
-    registrationUrl: 'https://github.com/Cluster-Community-Org',
-    isSpotlight: false,
-    featured: true,
-  },
-  {
-    id: 4,
-    slug: 'ai-study-circle',
-    title: 'AI & ML Weekly Study Circle',
-    date: '2026-11-15',
-    time: '05:00 PM IST',
-    location: 'Lab Block A, Room 204',
-    type: 'study',
-    summary: 'Peer-led weekly sessions exploring ML fundamentals through to fine-tuning LLMs. No prior AI experience needed — just curiosity.',
-    registrationUrl: 'https://github.com/Cluster-Community-Org',
-    isSpotlight: false,
-    featured: false,
-  },
 ]
 
 const DEFAULT_HOMEPAGE = {
