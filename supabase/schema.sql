@@ -16,8 +16,11 @@ CREATE TABLE IF NOT EXISTS public.events (
   registration_url TEXT DEFAULT 'https://github.com/alwin2134/Cluster',
   is_spotlight BOOLEAN DEFAULT FALSE,
   featured BOOLEAN DEFAULT TRUE,
+  gallery TEXT[] DEFAULT '{}',
   created_at TIMESTAMPTZ DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
 );
+-- Existing databases: photo URLs for past events.
+ALTER TABLE public.events ADD COLUMN IF NOT EXISTS gallery TEXT[] DEFAULT '{}';
 
 -- 2. Team Members Table (Executive Board)
 CREATE TABLE IF NOT EXISTS public.team_members (
@@ -343,3 +346,16 @@ CREATE POLICY "Admin write qr config" ON public.qr_studio_config FOR ALL TO auth
 
 ALTER PUBLICATION supabase_realtime ADD TABLE public.qr_codes;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.qr_studio_config;
+
+-- Event photos: public bucket, only admins can upload or delete.
+INSERT INTO storage.buckets (id, name, public) VALUES ('event-photos', 'event-photos', true)
+ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS "Public event photos read" ON storage.objects;
+CREATE POLICY "Public event photos read" ON storage.objects
+  FOR SELECT USING (bucket_id = 'event-photos');
+
+DROP POLICY IF EXISTS "Admin event photos write" ON storage.objects;
+CREATE POLICY "Admin event photos write" ON storage.objects
+  FOR ALL USING (bucket_id = 'event-photos' AND public.is_admin())
+  WITH CHECK (bucket_id = 'event-photos' AND public.is_admin());

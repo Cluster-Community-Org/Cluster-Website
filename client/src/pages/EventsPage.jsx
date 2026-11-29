@@ -1,17 +1,14 @@
 import { useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Calendar, Image as ImageIcon, MapPin, X } from 'lucide-react'
 import { clusterDataService } from '../services/clusterDataService.js'
 import { useLive } from '../hooks/useLive.js'
 import { PageHeader } from '../components/ui/Brand.jsx'
+import { eventStart } from '../lib/eventStart.js'
+import { isPast } from '../lib/nextEvent.js'
+import QuietState from '../components/sections/QuietState.jsx'
 
-const today = new Date().toISOString().slice(0, 10)
-const isoDate = (d) => {
-  if (!d || /^\d{4}-\d{2}-\d{2}$/.test(d)) return d || ''
-  const p = new Date(d)
-  return isNaN(p) ? d : p.toISOString().slice(0, 10)
-}
 const pill = (on) =>
   `title-4 capitalize rounded-full px-4 py-2 transition-colors duration-300 ${on ? 'bg-black text-white' : 'text-graphite hover:text-black'}`
 
@@ -20,15 +17,21 @@ const swap = (update) => (document.startViewTransition ? document.startViewTrans
 
 export default function EventsPage() {
   const events = useLive('cluster_events_updated', () => clusterDataService.getEvents())
-  const [tab, setTab] = useState('upcoming')
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab') === 'past' ? 'past' : 'upcoming'
+  const setTab = (t) => setParams(t === 'past' ? { tab: 'past' } : {}, { replace: true })
   const [type, setType] = useState('all')
   const [gallery, setGallery] = useState(null)
 
   const types = ['all', ...new Set(events.map((e) => e.type).filter(Boolean))]
   const shown = useMemo(
-    () => events.filter((e) => (isoDate(e.date) < today) === (tab === 'past') && (type === 'all' || e.type === type)),
+    () => events
+      .filter((e) => isPast(e) === (tab === 'past') && (type === 'all' || e.type === type))
+      .sort((a, b) => (tab === 'past' ? eventStart(b) - eventStart(a) : eventStart(a) - eventStart(b))),
     [events, tab, type],
   )
+  const past = events.filter((e) => isPast(e))
+  const quiet = tab === 'upcoming' && past.length > 0 && past.length === events.length
 
   return (
     <div className="px-4 sm:px-8 lg:px-20 pb-32">
@@ -54,7 +57,7 @@ export default function EventsPage() {
           </div>
         </div>}
 
-        {shown.length === 0 ? (
+        {quiet ? <QuietState past={past} /> : shown.length === 0 ? (
           <div className="rounded-3xl border border-line bg-cream px-6 py-16 flex flex-col items-center text-center gap-4">
             <Calendar className="w-10 h-10" />
             <h2 className="heading-5">Nothing {tab === 'past' ? 'in the archive' : 'scheduled'} here yet</h2>
@@ -66,11 +69,12 @@ export default function EventsPage() {
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
             {shown.map((e, i) => (
-              <article
-                key={e.slug || e.id}
-                data-impression={'event:' + (e.slug || e.id)}
-                className={`reveal ${i % 2 ? 'reveal-2' : ''} lift rounded-2xl border border-line hover:border-black bg-cream p-6 sm:p-8 flex flex-col gap-6`}
-              >
+              <article key={e.slug || e.id} data-impression={'event:' + (e.slug || e.id)} className={`reveal ${i % 2 ? 'reveal-2' : ''} lift rounded-2xl border border-line hover:border-black bg-cream p-6 sm:p-8 flex flex-col gap-6`}>
+                {tab === 'past' && e.gallery?.length > 0 && (
+                  <button type="button" onClick={() => setGallery(e)} aria-label={`Open photos from ${e.title}`} className="-mx-6 -mt-6 sm:-mx-8 sm:-mt-8 overflow-hidden rounded-t-2xl">
+                    <img src={e.gallery[0]} alt="" loading="lazy" className="w-full aspect-[3/2] object-cover transition-transform duration-700 hover:scale-[1.03]" />
+                  </button>
+                )}
                 <div className="flex items-center justify-between gap-4">
                   <span className="caption-3 rounded-full bg-black text-lime px-3 py-2">{e.type}</span>
                   <span className="title-4 text-graphite flex items-center gap-2"><Calendar className="w-4 h-4" />{e.date}</span>
@@ -94,15 +98,7 @@ export default function EventsPage() {
                     </a>
                   )}
                   {tab === 'past' && e.gallery?.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setGallery(e.gallery)}
-                      data-track="gallery_open"
-                      data-track-slug={e.slug}
-                      className="btn btn-ghost btn-sm shrink-0"
-                    >
-                      <ImageIcon className="w-4 h-4" />Photos ({e.gallery.length})
-                    </button>
+                    <button type="button" onClick={() => setGallery(e)} data-track="gallery_open" data-track-slug={e.slug} className="btn btn-ghost btn-sm shrink-0"><ImageIcon className="w-4 h-4" />Photos ({e.gallery.length})</button>
                   )}
                 </div>
               </article>
@@ -112,15 +108,17 @@ export default function EventsPage() {
       </div>
 
       {gallery && (
-        <div role="dialog" aria-modal="true" aria-label="Event photos" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" onClick={() => setGallery(null)}>
-          <div className="w-full max-w-4xl rounded-3xl bg-paper p-6 flex flex-col gap-4" onClick={(ev) => ev.stopPropagation()}>
+        <div role="dialog" aria-modal="true" aria-label={`Photos from ${gallery.title}`} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" onClick={() => setGallery(null)}>
+          <div className="w-full max-w-5xl rounded-3xl bg-paper p-6 flex flex-col gap-4" onClick={(ev) => ev.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <h2 className="heading-6">Event photos</h2>
+              <h2 className="heading-6">{gallery.title}</h2>
               <button type="button" onClick={() => setGallery(null)} aria-label="Close photos" className="p-2 rounded-full hover:bg-black/5"><X className="w-5 h-5" /></button>
             </div>
-            <div className="grid gap-4 md:grid-cols-3 max-h-[70vh] overflow-y-auto">
-              {gallery.map((src, i) => (
-                <img key={src} src={src} alt={`Event photo ${i + 1}`} className="w-full aspect-video object-cover rounded-xl" />
+            <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 max-h-[75vh] overflow-y-auto">
+              {gallery.gallery.map((src, i) => (
+                <a key={src} href={src} target="_blank" rel="noopener noreferrer">
+                  <img src={src} alt={`${gallery.title}, photo ${i + 1}`} loading="lazy" className="w-full aspect-[3/2] object-cover rounded-xl" />
+                </a>
               ))}
             </div>
           </div>

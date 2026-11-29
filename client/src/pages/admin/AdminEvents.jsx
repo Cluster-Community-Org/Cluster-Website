@@ -38,7 +38,9 @@ export default function AdminEvents() {
     registrationUrl: 'https://github.com/alwin2134/Cluster',
     isSpotlight: false,
     featured: true,
+    gallery: [],
   })
+  const [uploading, setUploading] = useState(0)
 
   // Refresh data on custom events
   useEffect(() => {
@@ -83,6 +85,7 @@ export default function AdminEvents() {
       registrationUrl: 'https://github.com/alwin2134/Cluster',
       isSpotlight: false,
       featured: true,
+      gallery: [],
     })
     setModalOpen(true)
   }
@@ -99,6 +102,7 @@ export default function AdminEvents() {
       registrationUrl: ev.registrationUrl || 'https://github.com/alwin2134/Cluster',
       isSpotlight: Boolean(ev.isSpotlight),
       featured: Boolean(ev.featured),
+      gallery: ev.gallery || [],
     })
     setModalOpen(true)
   }
@@ -114,6 +118,23 @@ export default function AdminEvents() {
     clusterDataService.setSpotlightEvent(id)
     showToast(`⭐ "${title}" is now the active Homepage Spotlight event!`)
   }
+
+  const handlePhotos = async (files) => {
+    const folder = formData.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'event'
+    setUploading(files.length)
+    for (const file of files) {
+      try {
+        const url = await clusterDataService.uploadEventPhoto(file, folder)
+        setFormData((f) => ({ ...f, gallery: [...f.gallery, url] }))
+      } catch (err) {
+        showToast(`Couldn't upload ${file.name}: ${err.message}`)
+      }
+      setUploading((n) => n - 1)
+    }
+  }
+
+  const moveCover = (i) => setFormData((f) => ({ ...f, gallery: [f.gallery[i], ...f.gallery.filter((_, j) => j !== i)] }))
+  const removePhoto = (i) => setFormData((f) => ({ ...f, gallery: f.gallery.filter((_, j) => j !== i) }))
 
   const handleSave = (e) => {
     e.preventDefault()
@@ -324,7 +345,7 @@ export default function AdminEvents() {
       {/* ── Modal (Create / Edit Event) ── */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-          <div className="relative w-full max-w-lg bg-obsidian-900 border border-cluster-acid/40 rounded-2xl p-6 shadow-cluster-glow space-y-5">
+          <div className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto bg-obsidian-900 border border-cluster-acid/40 rounded-2xl p-6 shadow-cluster-glow space-y-5">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h3 className="font-display font-bold text-lg text-white">
                 {editingEvent ? 'Edit Event' : 'Create New Event'}
@@ -422,6 +443,32 @@ export default function AdminEvents() {
                 />
               </div>
 
+              <div className="space-y-2">
+                <label className="text-gray-300 font-semibold">Photos {formData.gallery.length > 0 && `(${formData.gallery.length}) · first one is the cover`}</label>
+                {formData.gallery.length > 0 && (
+                  <div className="grid grid-cols-4 gap-2">
+                    {formData.gallery.map((src, i) => (
+                      <div key={src} className="relative group">
+                        <img src={src} alt="" className={`w-full aspect-[3/2] object-cover rounded-md ${i === 0 ? 'ring-2 ring-cluster-acid' : ''}`} />
+                        <div className="absolute inset-0 flex items-start justify-between p-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+                          {i > 0 ? <button type="button" onClick={() => moveCover(i)} title="Make cover" aria-label="Make cover" className="p-1 rounded bg-black/70 text-cluster-acid"><Star className="w-3 h-3" /></button> : <span />}
+                          <button type="button" onClick={() => removePhoto(i)} title="Remove photo" aria-label="Remove photo" className="p-1 rounded bg-black/70 text-red-400"><X className="w-3 h-3" /></button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  disabled={uploading > 0}
+                  onChange={(e) => { handlePhotos([...e.target.files]); e.target.value = '' }}
+                  className="w-full text-gray-400 file:mr-3 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:bg-obsidian-800 file:text-white"
+                />
+                {uploading > 0 && <p className="text-[10px] text-cluster-acid">Uploading {uploading} photo{uploading > 1 ? 's' : ''}…</p>}
+              </div>
+
               {/* Spotlight Toggle */}
               <div className="p-3 rounded-xl bg-obsidian-950 border border-cluster-acid/30 flex items-center justify-between">
                 <div>
@@ -451,6 +498,7 @@ export default function AdminEvents() {
                 </button>
                 <button
                   type="submit"
+                  disabled={uploading > 0}
                   className="btn-cluster-primary px-5 py-2 text-xs font-semibold"
                 >
                   {editingEvent ? 'Save Changes' : 'Publish Event'}

@@ -1,30 +1,39 @@
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Calendar, Clock, MapPin } from 'lucide-react'
 import { clusterDataService } from '../../services/clusterDataService.js'
 import { useLive } from '../../hooks/useLive.js'
 import { eventStart } from '../../lib/eventStart.js'
+import { isPast, nextEvent } from '../../lib/nextEvent.js'
+import { useClock } from '../../hooks/useClock.js'
+import QuietState from './QuietState.jsx'
 import { Corners, DotWave, Eyebrow } from '../ui/Brand.jsx'
 
-function useCountdown(target) {
-  const [now, setNow] = useState(Date.now)
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(t)
-  }, [])
-  const s = Math.max(0, Math.floor((target - now) / 1000))
-  return [['Days', Math.floor(s / 86400)], ['Hours', Math.floor(s / 3600) % 24], ['Min', Math.floor(s / 60) % 60], ['Sec', s % 60]]
-}
-
 export default function SpotlightSection() {
-  const event = useLive('cluster_events_updated', () => clusterDataService.getSpotlightEvent())
-  if (!event) return null
-  return <Spotlight event={event} />
+  // nextEvent, not getSpotlightEvent: a finished spotlight would otherwise sit here counting 00:00:00.
+  const events = useLive('cluster_events_updated', () => clusterDataService.getEvents())
+  const event = nextEvent(events)
+  if (event) return <Spotlight event={event} />
+  const past = events.filter((e) => isPast(e))
+  if (!past.length) return null
+  return (
+    <section id="events" aria-labelledby="quiet-heading" className="px-4 sm:px-8 lg:px-20 pb-32">
+      <div className="max-w-7xl mx-auto flex flex-col gap-12">
+        <div className="reveal flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+          <div className="flex flex-col gap-4 max-w-[680px]">
+            <Eyebrow>Between events</Eyebrow>
+            <h2 id="quiet-heading" data-build className="heading-2">Nothing on the<br />calendar. Yet.</h2>
+          </div>
+          <Link to="/events" className="btn btn-ghost self-start sm:self-auto">All events</Link>
+        </div>
+        <QuietState past={past} />
+      </div>
+    </section>
+  )
 }
 
 function Spotlight({ event }) {
   const start = eventStart(event)
-  const parts = useCountdown(start.getTime())
+  const parts = useClock(start.getTime())
   const day = start.toLocaleDateString('en-IN', { weekday: 'long', day: '2-digit', month: 'long' })
 
   return (

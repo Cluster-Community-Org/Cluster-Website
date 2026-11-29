@@ -19,6 +19,21 @@ const STORAGE_KEYS = {
 
 const DEFAULT_EVENTS = [
   {
+    id: 5,
+    slug: '10-agents-1-human',
+    title: '10 Agents, 1 Human',
+    date: '2026-11-29',
+    time: '10:00 AM IST',
+    location: 'On Campus',
+    type: 'meetup',
+    summary: 'Our first event: ten AI agents and one human in the same room.',
+    registrationUrl: '',
+    isSpotlight: false,
+    featured: true,
+    gallery: ['02-group', '01-title', '03-chatbot-vs-agent', '04-room', '05-talk', '06-audience', '07-board', '08-tables', '09-showcase', '10-award', '11-cake', '12-crew']
+      .map((n) => `/events/10-agents-1-human/${n}.webp`),
+  },
+  {
     id: 1,
     slug: 'kickstart-26',
     title: 'Kickstart \'26 — Community Meetup',
@@ -324,6 +339,7 @@ function eventFromDB(row) {
     registrationUrl: row.registration_url,
     isSpotlight: Boolean(row.is_spotlight),
     featured: Boolean(row.featured),
+    gallery: row.gallery || [],
   }
 }
 
@@ -339,6 +355,8 @@ function eventToDB(e) {
     registration_url: e.registrationUrl || 'https://github.com/Cluster-Community-Org',
     is_spotlight: Boolean(e.isSpotlight),
     featured: Boolean(e.featured),
+    // Needs the gallery column from supabase/schema.sql; events loaded without a gallery field skip it.
+    ...(e.gallery && { gallery: e.gallery }),
   }
 }
 
@@ -661,6 +679,20 @@ export const clusterDataService = {
     }
 
     return updated
+  },
+
+  // Shrinks a photo to 1600px WebP in the browser, uploads it to the event-photos bucket, returns its public URL.
+  async uploadEventPhoto(file, folder) {
+    if (!isSupabaseConfigured() || !supabase) throw new Error('Photo uploads need Supabase configured.')
+    const img = await createImageBitmap(file) // ponytail: browsers outside Safari can't decode HEIC; export as JPEG first.
+    const k = Math.min(1, 1600 / Math.max(img.width, img.height))
+    const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) })
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+    const blob = await new Promise((r) => canvas.toBlob(r, 'image/webp', 0.8))
+    const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.webp`
+    const { error } = await supabase.storage.from('event-photos').upload(path, blob, { contentType: 'image/webp' })
+    if (error) throw error
+    return supabase.storage.from('event-photos').getPublicUrl(path).data.publicUrl
   },
 
   deleteEvent(id) {
