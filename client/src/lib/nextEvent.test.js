@@ -15,6 +15,7 @@ test('nextEvent picks upcoming spotlight, else soonest, skips past', () => {
   assert.equal(nextEvent([ev('started', '2026-11-11')], now), null) // started 5h ago: over
   assert.equal(nextEvent([{ ...ev('live', '2026-11-11'), time: '01:00 PM IST' }], now).title, 'live') // started 2h ago: still on
   assert.equal(nextEvent([ev('bad date', 'Dec 5, 2026')], now), null)
+  assert.equal(nextEvent([ev('spot', '2026-12-30', true), { ...ev('live', '2026-11-11'), time: '01:00 PM IST' }], now).title, 'live') // live beats a later spotlight
   assert.equal(nextEvent([{ ...ev('tonight', '2026-11-11'), time: '07:00 PM IST' }], now).title, 'tonight')
   assert.equal(nextEvent([past], now), null)
   assert.equal(nextEvent([], now), null)
