@@ -66,9 +66,10 @@ const CARDS = [
     tone: 'lime', label: 'Compute', Icon: Terminal, title: 'Hands on compute',
     body: 'Sessions on systems, GPUs and ML pipelines at Galgotias University, run by members who have already done it once and want you to skip their mistakes.',
     visual: (
-      <div className="rounded-2xl bg-black text-white min-h-[360px] p-8 flex flex-col justify-between font-mono text-sm">
-        <p className="text-lime">you@dgx-h200 ~</p>
-        <div className="flex flex-col gap-2">
+      <div className="overflow-hidden rounded-2xl bg-black text-white font-mono text-sm">
+        <img src="/events/10-agents-1-human/06-audience.webp" alt="" loading="lazy" className="w-full aspect-[16/9] object-cover" />
+        <div className="p-8 flex flex-col gap-2">
+          <p className="text-lime pb-2">you@dgx-h200 ~</p>
           <p className="text-mute">$ git clone the-project-you-joined</p>
           <p>$ pip install -r requirements.txt</p>
           <p className="text-lime">$ python train.py --epochs 12 <span className="tick">▍</span></p>
