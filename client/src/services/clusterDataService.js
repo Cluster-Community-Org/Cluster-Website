@@ -19,6 +19,21 @@ const STORAGE_KEYS = {
 
 const DEFAULT_EVENTS = [
   {
+    id: 5,
+    slug: '10-agents-1-human',
+    title: '10 Agents, 1 Human',
+    date: '2026-11-29',
+    time: '10:00 AM IST',
+    location: 'On Campus',
+    type: 'meetup',
+    summary: 'Our first event: ten AI agents and one human in the same room.',
+    registrationUrl: '',
+    isSpotlight: false,
+    featured: true,
+    gallery: ['02-group', '01-title', '03-chatbot-vs-agent', '04-room', '05-talk', '06-audience', '07-board', '08-tables', '09-showcase', '10-award', '11-cake', '12-crew']
+      .map((n) => `/events/10-agents-1-human/${n}.webp`),
+  },
+  {
     id: 1,
     slug: 'kickstart-26',
     title: 'Kickstart \'26 — Community Meetup',
@@ -43,32 +58,6 @@ const DEFAULT_EVENTS = [
     registrationUrl: 'https://github.com/Cluster-Community-Org',
     isSpotlight: false,
     featured: true,
-  },
-  {
-    id: 3,
-    slug: 'full-stack-bootcamp',
-    title: 'Full-Stack Web Dev Bootcamp',
-    date: '2026-11-20',
-    time: '10:00 AM IST',
-    location: 'Room 301, CS Building',
-    type: 'workshop',
-    summary: 'Hands-on full-stack workshop: React, Tailwind CSS, Node.js, and deploying to production. From zero to a shipped project in two days.',
-    registrationUrl: 'https://github.com/Cluster-Community-Org',
-    isSpotlight: false,
-    featured: true,
-  },
-  {
-    id: 4,
-    slug: 'ai-study-circle',
-    title: 'AI & ML Weekly Study Circle',
-    date: '2026-11-15',
-    time: '05:00 PM IST',
-    location: 'Lab Block A, Room 204',
-    type: 'study',
-    summary: 'Peer-led weekly sessions exploring ML fundamentals through to fine-tuning LLMs. No prior AI experience needed — just curiosity.',
-    registrationUrl: 'https://github.com/Cluster-Community-Org',
-    isSpotlight: false,
-    featured: false,
   },
 ]
 
@@ -324,6 +313,7 @@ function eventFromDB(row) {
     registrationUrl: row.registration_url,
     isSpotlight: Boolean(row.is_spotlight),
     featured: Boolean(row.featured),
+    gallery: row.gallery || [],
   }
 }
 
@@ -339,6 +329,7 @@ function eventToDB(e) {
     registration_url: e.registrationUrl || 'https://github.com/Cluster-Community-Org',
     is_spotlight: Boolean(e.isSpotlight),
     featured: Boolean(e.featured),
+    gallery: e.gallery || [],
   }
 }
 
@@ -661,6 +652,24 @@ export const clusterDataService = {
     }
 
     return updated
+  },
+
+  // Shrinks a photo to 1600px WebP in the browser, uploads it to the event-photos bucket, returns its public URL.
+  // Removed or cancelled photos stay in the bucket; clean up by hand in Supabase Storage if it grows.
+  async uploadEventPhoto(file, folder) {
+    if (!isSupabaseConfigured() || !supabase) throw new Error('Photo uploads need Supabase configured.')
+    const img = await createImageBitmap(file) // ponytail: browsers outside Safari can't decode HEIC; export as JPEG first.
+    const k = Math.min(1, 1600 / Math.max(img.width, img.height))
+    const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) })
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+    img.close()
+    // Safari can't encode WebP and quietly returns PNG, so fall back to JPEG there to keep files small.
+    let blob = await new Promise((r) => canvas.toBlob(r, 'image/webp', 0.8))
+    if (blob.type !== 'image/webp') blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.85))
+    const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${blob.type.split('/')[1]}`
+    const { error } = await supabase.storage.from('event-photos').upload(path, blob, { contentType: blob.type })
+    if (error) throw error
+    return supabase.storage.from('event-photos').getPublicUrl(path).data.publicUrl
   },
 
   deleteEvent(id) {

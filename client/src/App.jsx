@@ -47,7 +47,8 @@ function AppContent() {
 
 export default function App() {
   return (
-    <BrowserRouter>
+    // useTransitions off: RR7 wraps navigations in startTransition, which breaks the /events tab crossfade.
+    <BrowserRouter useTransitions={false}>
       <ToastProvider>
         <AppContent />
       </ToastProvider>
