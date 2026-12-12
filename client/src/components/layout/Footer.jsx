@@ -100,7 +100,7 @@ export default function Footer() {
 
           <div className="flex flex-col gap-4">
             <p className="caption-3">Contact</p>
-            <a href="mailto:contact@clustersociety.tech" className={link}>contact@clustersociety.tech</a>
+            <a href="mailto:thisiscluster@gmail.com" className={link}>thisiscluster@gmail.com</a>
             <p className="body-6 text-graphite">Galgotias University<br />Greater Noida, UP 203201</p>
           </div>
         </div>
